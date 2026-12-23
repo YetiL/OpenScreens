@@ -1,0 +1,40 @@
+{
+  "name": "OpenScreens (YetiL fork)",
+  "subtitle": "Unofficial iOS builds of OpenScreens for SideStore.",
+  "description": "Unsigned iOS IPA builds of OpenScreens, built from source in GitHub Actions. Run the 'iOS IPA (SideStore)' workflow to publish a build.",
+  "iconURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/icon.png",
+  "website": "https://github.com/YetiL/OpenScreens",
+  "featuredApps": [
+    "com.burakgon.openscreens"
+  ],
+  "apps": [
+    {
+      "name": "OpenScreens",
+      "bundleIdentifier": "com.burakgon.openscreens",
+      "developerName": "Burak Goncu (unofficial fork build)",
+      "subtitle": "Control your Mac from iPhone and iPad.",
+      "localizedDescription": "Remote desktop for Mac, iPhone and iPad. Requires iOS 26 or later. Unofficial unsigned build for SideStore re-signing.",
+      "iconURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/icon.png",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.8.0",
+          "buildVersion": "22",
+          "date": "2026-12-24T00:00:00Z",
+          "localizedDescription": "OpenScreens 1.8.0 for iOS. Unsigned IPA for SideStore/AltStore re-signing.",
+          "downloadURL": "https://github.com/YetiL/OpenScreens/releases/download/ios-v1.8.0/OpenScreens-1.8.0.ipa",
+          "size": 0,
+          "minOSVersion": "26.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "OpenScreens uses Face ID to keep your saved computers private.",
+          "NSLocalNetworkUsageDescription": "OpenScreens looks for computers on your network that you can connect to, and connects to the ones you choose."
+        }
+      }
+    }
+  ],
+  "news": []
+}
