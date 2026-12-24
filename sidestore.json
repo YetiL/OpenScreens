@@ -1,7 +1,7 @@
 {
   "name": "OpenScreens (YetiL fork)",
   "subtitle": "Unofficial iOS builds of OpenScreens for SideStore.",
-  "description": "Unsigned iOS IPA builds of OpenScreens, built from source in GitHub Actions. Run the 'iOS IPA (SideStore)' workflow to publish a build.",
+  "description": "Unsigned iOS IPA builds of OpenScreens, built from source in GitHub Actions on the public YetiL/OpenScreens fork. SideStore re-signs the app with your Apple ID; with a free account it expires after 7 days and needs refreshing. Upstream project: https://github.com/burakgon/OpenScreens",
   "iconURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/icon.png",
   "website": "https://github.com/YetiL/OpenScreens",
   "featuredApps": [
@@ -13,17 +13,34 @@
       "bundleIdentifier": "com.burakgon.openscreens",
       "developerName": "Burak Goncu (unofficial fork build)",
       "subtitle": "Control your Mac from iPhone and iPad.",
-      "localizedDescription": "Remote desktop for Mac, iPhone and iPad. Requires iOS 26 or later. Unofficial unsigned build for SideStore re-signing.",
+      "localizedDescription": "Remote desktop for Mac, iPhone and iPad. Control a Mac the way Apple's own Screen Sharing does, High Performance and sound included. Also Windows over Remote Desktop and Linux over VNC. No account, no subscription. Requires iOS 26 or later. This is an unofficial unsigned build for SideStore re-signing; iCloud key-value sync may not work under free-account signing.",
       "iconURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/icon.png",
       "category": "utilities",
+      "screenshots": [
+        {
+          "imageURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/ios-library.png",
+          "width": 644,
+          "height": 1400
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/ios-session.png",
+          "width": 644,
+          "height": 1400
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/ios-nearby.png",
+          "width": 644,
+          "height": 1400
+        }
+      ],
       "versions": [
         {
           "version": "1.8.0",
           "buildVersion": "22",
-          "date": "2026-12-24T00:00:00Z",
-          "localizedDescription": "OpenScreens 1.8.0 for iOS. Unsigned IPA for SideStore/AltStore re-signing.",
+          "date": "2026-12-24T00:02:45Z",
+          "localizedDescription": "OpenScreens 1.8.0 (build 22) for iOS, built from source in GitHub Actions. Unsigned IPA for SideStore/AltStore re-signing.",
           "downloadURL": "https://github.com/YetiL/OpenScreens/releases/download/ios-v1.8.0/OpenScreens-1.8.0.ipa",
-          "size": 0,
+          "size": 14429152,
           "minOSVersion": "26.0"
         }
       ],
