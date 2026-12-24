@@ -1,0 +1,48 @@
+# Backup iOS IPA build on CircleCI free macOS credits.
+# Primary build is .github/workflows/ios-ipa.yml (publishes the GitHub
+# Release and updates sidestore.json). This job produces the same unsigned
+# IPA as a CircleCI artifact when GitHub's xcode-27 runner queue is slow.
+version: 2.1
+
+jobs:
+  build-ios-ipa:
+    macos:
+      xcode: 27.2.0
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run:
+          name: Build iOS app (unsigned)
+          command: |
+            xcodebuild -version
+            xcodebuild build \
+              -project OpenScreens.xcodeproj \
+              -scheme "OpenScreens iOS" \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -derivedDataPath build/DerivedData \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO
+      - run:
+          name: Package IPA
+          command: |
+            set -euo pipefail
+            VERSION="$(grep -E '^MARKETING_VERSION = ' Config/Base.xcconfig | head -1 | sed -E 's/^MARKETING_VERSION = //')"
+            APP="build/DerivedData/Build/Products/Release-iphoneos/OpenScreens.app"
+            test -d "$APP"
+            mkdir -p artifacts build/Payload
+            cp -R "$APP" build/Payload/
+            (cd build && ditto -c -k --sequesterRsrc --keepParent Payload "OpenScreens-${VERSION}.ipa")
+            mv "build/OpenScreens-${VERSION}.ipa" artifacts/
+            shasum -a 256 "artifacts/OpenScreens-${VERSION}.ipa" | tee "artifacts/OpenScreens-${VERSION}.ipa.sha256"
+            ls -lh artifacts/
+      - store_artifacts:
+          path: artifacts
+
+workflows:
+  ios-ipa:
+    jobs:
+      - build-ios-ipa:
+          filters:
+            branches:
+              only: main
