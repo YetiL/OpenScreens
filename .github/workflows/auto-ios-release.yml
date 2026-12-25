@@ -1,0 +1,232 @@
+name: Auto update OpenScreens iOS
+# Follow official upstream releases, never unreleased main. Publish only after IPA verification.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/auto-ios-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+      min_os: ${{ steps.check.outputs.min_os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Check official stable release and sync fork
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          UPSTREAM=burakgon/OpenScreens
+          TAG="$(gh api "repos/$UPSTREAM/releases/latest" --jq '.tag_name')"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Unexpected release tag: $TAG"; exit 1; }
+          VERSION="${TAG#v}"
+          CURRENT="$(python3 -c 'import json; d=json.load(open("sidestore.json")); print(d["apps"][0]["versions"][0]["version"])')"
+          if [[ "$CURRENT" == "$VERSION" ]] && gh release view "ios-v$VERSION" --json assets --jq '.assets[].name' | grep -Fxq "OpenScreens-$VERSION.ipa"; then
+            echo "Already published and advertised: $VERSION"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - "$CURRENT" "$VERSION" <<'PY'
+          import sys
+          assert tuple(map(int, sys.argv[1].split("."))) <= tuple(map(int, sys.argv[2].split("."))), "Refusing a downgrade"
+          PY
+          git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$TAG"
+          UPSTREAM_SHA="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BEFORE="$(git rev-parse HEAD)"
+          if ! git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
+            git merge --no-ff --no-edit -m "Merge official OpenScreens $TAG for SideStore" "$UPSTREAM_SHA"
+          fi
+          get() { sed -n "s/^$1 = //p" Config/Base.xcconfig | head -1; }
+          [[ "$(get MARKETING_VERSION)" == "$VERSION" ]]
+          [[ "$(get OPENSCREENS_BUNDLE_ID)" == "com.burakgon.openscreens" ]]
+          BUILD="$(get CURRENT_PROJECT_VERSION)"
+          MIN_OS="$(get IPHONEOS_DEPLOYMENT_TARGET)"
+          [[ "$BUILD" =~ ^[0-9]+$ && "$MIN_OS" =~ ^[0-9]+\.[0-9]+$ ]]
+          SHA="$(git rev-parse HEAD)"
+          if [[ "$SHA" != "$BEFORE" ]]; then git push origin HEAD:main; fi
+          printf 'needed=true\nsha=%s\nversion=%s\nbuild=%s\nmin_os=%s\n' "$SHA" "$VERSION" "$BUILD" "$MIN_OS" >> "$GITHUB_OUTPUT"
+
+  circleci:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      ready: ${{ steps.artifact.outputs.ready }}
+    steps:
+      - name: Use CircleCI build for the exact commit if available
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess, time, urllib.request
+          def fetch(url):
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  return response.read()
+          ready = False
+          path = pathlib.Path("dist")
+          ipa = "OpenScreens-" + os.environ["VERSION"] + ".ipa"
+          # A status on the exact build commit is the provenance anchor.
+          for attempt in range(19):
+              try:
+                  status = json.loads(subprocess.check_output(["gh", "api", f'repos/{os.environ["REPO"]}/commits/{os.environ["SHA"]}/status'], timeout=20))
+                  match = next((s for s in status["statuses"] if s["context"] == "ci/circleci: build-ios-ipa"), None)
+                  if match and match["state"] in ("error", "failure"):
+                      break
+                  if match and match["state"] == "success":
+                      m = re.fullmatch(r"https://app\.circleci\.com/workflow/([0-9a-f-]{36})/job/([0-9a-f-]{36})", match["target_url"])
+                      assert m
+                      jobs = json.loads(fetch(f"https://circleci.com/api/v2/workflow/{m[1]}/job"))["items"]
+                      job = next(j for j in jobs if j["id"] == m[2] and j["name"] == "build-ios-ipa" and j["status"] == "success")
+                      artifacts = json.loads(fetch(f'https://circleci.com/api/v2/project/{job["project_slug"]}/{job["job_number"]}/artifacts'))["items"]
+                      files = {a["path"].split("/")[-1]: a["url"] for a in artifacts}
+                      for name in (ipa, ipa+".sha256"):
+                          url = files[name]
+                          assert url.startswith("https://output.circle-artifacts.com/output/job/"+m[2]+"/")
+                          (path/name).write_bytes(fetch(url))
+                      assert hashlib.sha256((path/ipa).read_bytes()).hexdigest() == (path/(ipa+".sha256")).read_text().split()[0]
+                      ready = True
+                      break
+              except Exception as e:
+                  print("CircleCI lookup:", type(e).__name__, str(e)[:250], flush=True)
+              if attempt < 18:
+                  time.sleep(25)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"ready={str(ready).lower()}\n")
+          if not ready:
+              print("No verified CircleCI artifact; using the GitHub macOS build.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.artifact.outputs.ready == 'true'
+        with:
+          name: ios-ipa
+          path: dist/
+          if-no-files-found: error
+
+  mac-build:
+    needs: [prepare, circleci]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.needed == 'true' && (needs.circleci.result != 'success' || needs.circleci.outputs.ready != 'true')
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Build unsigned iOS app
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -d /Applications/Xcode_27.2.app ]]; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          xcodebuild -version
+          xcodebuild build -project OpenScreens.xcodeproj -scheme "OpenScreens iOS" -configuration Release -destination "generic/platform=iOS" -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p build/Payload dist
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/OpenScreens.app build/Payload/
+          (cd build && ditto -c -k --sequesterRsrc --keepParent Payload "OpenScreens-$VERSION.ipa")
+          mv "build/OpenScreens-$VERSION.ipa" dist/
+          (cd dist && shasum -a 256 "OpenScreens-$VERSION.ipa" > "OpenScreens-$VERSION.ipa.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, circleci, mac-build]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.needed == 'true' && ((needs.circleci.result == 'success' && needs.circleci.outputs.ready == 'true') || needs.mac-build.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-ipa
+          path: dist/
+      - name: Verify and publish release and fixed SideStore source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD: ${{ needs.prepare.outputs.build }}
+          MIN_OS: ${{ needs.prepare.outputs.min_os }}
+          BUILD_ORIGIN: ${{ needs.circleci.outputs.ready == 'true' && 'CircleCI' || 'GitHub Actions' }}
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$SHA" HEAD
+          [[ "$(sed -n 's/^MARKETING_VERSION = //p' Config/Base.xcconfig | head -1)" == "$VERSION" ]]
+          TAG="ios-v$VERSION"
+          IPA="OpenScreens-$VERSION.ipa"
+          # Never clobber an existing release. Verify and re-use it if source update was interrupted.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$TAG" --dir existing --pattern "$IPA" --pattern "$IPA.sha256"
+            cp "existing/$IPA" "existing/$IPA.sha256" dist/
+          fi
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,plistlib,zipfile,datetime
+          version,build,min_os=(os.environ[k] for k in ("VERSION","BUILD","MIN_OS"))
+          p=pathlib.Path("dist")/f"OpenScreens-{version}.ipa"
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==p.with_name(p.name+".sha256").read_text().split()[0]
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              files=[n for n in z.namelist() if n.startswith("Payload/") and n.endswith(".app/Info.plist") and n.count("/")==2]
+              assert len(files)==1
+              info=plistlib.loads(z.read(files[0]))
+          assert info["CFBundleIdentifier"]=="com.burakgon.openscreens"
+          assert info["CFBundleShortVersionString"]==version and str(info["CFBundleVersion"])==build
+          assert info["MinimumOSVersion"]==min_os
+          source_file=pathlib.Path("sidestore.json")
+          data=json.loads(source_file.read_text())
+          app=next(a for a in data["apps"] if a["bundleIdentifier"]==info["CFBundleIdentifier"])
+          assert tuple(map(int,app["versions"][0]["version"].split(".")))<=tuple(map(int,version.split(".")))
+          now=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+          version_info={"version":version,"buildVersion":build,"date":now,"localizedDescription":f"OpenScreens {version} (build {build}), unsigned iOS IPA from official upstream source for SideStore/AltStore re-signing.","downloadURL":f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/ios-v{version}/{p.name}","size":p.stat().st_size,"minOSVersion":min_os}
+          app["versions"]=[version_info]+[v for v in app["versions"] if v["version"]!=version]
+          app["appPermissions"]={"entitlements":[],"privacy":{k:v for k,v in sorted(info.items()) if k.endswith("UsageDescription") and isinstance(v,str)}}
+          source_file.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n")
+          PY
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "dist/$IPA" "dist/$IPA.sha256" --target "$SHA" \
+              --title "OpenScreens iOS $VERSION" \
+              --notes "Unsigned iOS IPA (build $BUILD), built using $BUILD_ORIGIN from $SHA. Requires iOS $MIN_OS+. Upstream: https://github.com/burakgon/OpenScreens/releases/tag/v$VERSION. SideStore source: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/sidestore.json"
+          fi
+          gh release view "$TAG" --json assets
+          if ! git diff --quiet -- sidestore.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sidestore.json
+            git commit -m "[skip ci] Update SideStore source for OpenScreens iOS $VERSION"
+            git push origin HEAD:main
+          fi
