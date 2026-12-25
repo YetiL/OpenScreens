@@ -15,9 +15,24 @@ Then install OpenScreens from that source. Requires iOS 26 or later.
 With a free Apple ID the app expires after 7 days; refresh it in SideStore.
 iCloud key-value sync may not work under free-account signing.
 
-## Publish a new build
+## Automatic updates
 
-Sync this fork with upstream, then run the **iOS IPA (SideStore)** workflow
-(Actions tab → Run workflow). It builds the IPA on a standard `xcode-27`
-runner (free in this public repository), publishes a GitHub Release tagged
-`ios-v<version>`, and updates `sidestore.json` with the real size and date.
+The **Auto update OpenScreens iOS** workflow checks the latest official stable
+release at `burakgon/OpenScreens` every six hours. If it is already published,
+the workflow exits without rebuilding. Otherwise it merges the released tag into
+this fork (never unreleased upstream main), uses a verified CircleCI artifact
+for that commit when available, falls back to a standard GitHub macOS runner,
+and publishes a versioned IPA and checksum before updating `sidestore.json`.
+The source URL above stays the same for every release. Refresh the existing
+source in SideStore to see new versions; device signing and installation are
+still handled by SideStore.
+
+GitHub may pause scheduled workflows in inactive forks; in that case enable
+the workflow under Actions. Merge conflicts or failed builds leave the last
+working published source unchanged.
+
+## Publish a build manually
+
+The automatic workflow can also be run manually from Actions → Run workflow.
+The original **iOS IPA (SideStore)** workflow remains available for a manual
+build of the fork's current source.
