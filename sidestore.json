@@ -1,7 +1,7 @@
 {
   "name": "OpenScreens (YetiL fork)",
   "subtitle": "Unofficial iOS builds of OpenScreens for SideStore.",
-  "description": "Unsigned iOS IPA builds of OpenScreens, built from source in GitHub Actions on the public YetiL/OpenScreens fork. SideStore re-signs the app with your Apple ID; with a free account it expires after 7 days and needs refreshing. Upstream project: https://github.com/burakgon/OpenScreens",
+  "description": "Unsigned iOS IPA builds of OpenScreens, built from source in GitHub Actions or CircleCI on the public YetiL/OpenScreens fork. SideStore re-signs the app with your Apple ID; with a free account it expires after 7 days and needs refreshing. Upstream project: https://github.com/burakgon/OpenScreens",
   "iconURL": "https://raw.githubusercontent.com/YetiL/OpenScreens/main/docs/images/icon.png",
   "website": "https://github.com/YetiL/OpenScreens",
   "featuredApps": [
@@ -35,6 +35,15 @@
       ],
       "versions": [
         {
+          "version": "1.9.0",
+          "buildVersion": "23",
+          "date": "2026-12-25T06:34:30Z",
+          "localizedDescription": "OpenScreens 1.9.0 (build 23) for iOS, built from source in CircleCI. Unsigned IPA for SideStore/AltStore re-signing. Adds RDP audio, microphone and folder sharing, shortcut fixes and reconnect.",
+          "downloadURL": "https://github.com/YetiL/OpenScreens/releases/download/ios-v1.9.0/OpenScreens-1.9.0.ipa",
+          "size": 14674477,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.8.0",
           "buildVersion": "22",
           "date": "2026-12-24T00:02:45Z",
@@ -48,7 +57,8 @@
         "entitlements": [],
         "privacy": {
           "NSFaceIDUsageDescription": "OpenScreens uses Face ID to keep your saved computers private.",
-          "NSLocalNetworkUsageDescription": "OpenScreens looks for computers on your network that you can connect to, and connects to the ones you choose."
+          "NSLocalNetworkUsageDescription": "OpenScreens looks for computers on your network that you can connect to, and connects to the ones you choose.",
+          "NSMicrophoneUsageDescription": "OpenScreens lets programs on a computer you are connected to hear this microphone while they record, as in a call. It does so only for the computers you turn this on for."
         }
       }
     }
