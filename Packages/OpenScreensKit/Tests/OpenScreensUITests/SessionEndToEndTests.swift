@@ -86,6 +86,26 @@ struct SessionEndToEndTests {
         #expect(session.lastRequestedViewSize == first)
     }
 
+    /// The app opened straight into a session has more to do first than one
+    /// that was open already, and Windows made its desktop of any size then.
+    @Test func aDesktopThatIsMadeToFitIsWaitedForLongerThanALayoutTakes() async throws {
+        let (session, server, model) = try await makeSession {
+            $0.kind = .windows
+            $0.remoteProtocol = .rdp
+        }
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        let start = ContinuousClock.now
+        await session.startWhenCanvasIsReady()
+        #expect(ContinuousClock.now - start >= .milliseconds(600))
+        guard case .awaitingCredentials = session.phase else {
+            Issue.record("Expected sign-in without a canvas, got \(session.phase)")
+            return
+        }
+    }
+
     @Test func cancelledCanvasWaitLeavesStartupToTheNextViewEvenWithoutASize() async throws {
         let (session, server, model) = try await makeSession {
             $0.kind = .mac
@@ -920,6 +940,28 @@ struct SessionEndToEndTests {
         server.endSessions(announced: false)
         #expect(await server.waitForEvents(timeout: .seconds(15)) { $0.contains(.connected) })
         #expect(await waitUntil { session.phase == .connected })
+    }
+
+    /// What went wrong with a picture that has not changed since is only set
+    /// right by the whole of it, which a Mac sends as a session begins.
+    @Test func reconnectingStartsAnewInTheSameSession() async throws {
+        let (session, server, model) = try await makeSession()
+        defer {
+            model.sessions.close(session)
+            server.stop()
+        }
+        session.reconnect()
+        #expect(session.phase == .idle)
+        session.start()
+        #expect(await waitUntil { session.phase == .connected })
+        #expect(await waitUntil { session.screenshot() != nil })
+        server.clearEvents()
+
+        session.reconnect()
+        #expect(await server.waitForEvents(timeout: .seconds(15)) { $0.contains(.connected) })
+        #expect(await waitUntil { session.phase == .connected })
+        #expect(await waitUntil { session.screenshot() != nil })
+        #expect(model.sessions.sessions.map(\.id) == [session.id])
     }
 
     /// Folding a phone is not an edit to how the computer connects.

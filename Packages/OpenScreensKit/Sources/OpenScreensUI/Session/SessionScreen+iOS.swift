@@ -282,12 +282,14 @@ struct SessionSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let session: RemoteSession
     @State private var draft = ConnectionSettings()
+    @State private var folders: [SharedFolder] = []
 
     var body: some View {
         NavigationStack {
             Form {
                 ConnectionSettingsForm(
-                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol)
+                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol,
+                    folders: $folders, folderProblems: session.folderProblems)
             }
             .navigationTitle(session.computer.displayName)
             .navigationBarTitleDisplayMode(.inline)
@@ -297,10 +299,11 @@ struct SessionSettingsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") {
+                        session.share(folders)
                         session.apply(draft)
                         dismiss()
                     }
-                    .disabled(draft == session.computer.settings)
+                    .disabled(draft == session.computer.settings && folders == session.folders)
                 }
             }
         }
@@ -308,7 +311,10 @@ struct SessionSettingsSheet: View {
         // device is folded, what a session works to has the folded posture's
         // changes over the top, and applying that would save a fold as an
         // edit someone made.
-        .onAppear { draft = session.computer.settings }
+        .onAppear {
+            draft = session.computer.settings
+            folders = session.folders
+        }
     }
 }
 
@@ -629,6 +635,7 @@ struct SessionControls: View {
                 Label("Show Statistics", systemImage: "chart.bar")
             }
             Button("Connection Settings…", systemImage: "slider.horizontal.3", action: onSettings)
+            ReconnectButton(session: session)
             if !session.isSaved {
                 Button("Save to Library", systemImage: "plus.square.on.square") {
                     session.saveToLibrary()
@@ -868,6 +875,7 @@ private struct ExternalDisplayControls: View {
                     }
                     Divider()
                     Button("Connection Settings…", systemImage: "slider.horizontal.3", action: onSettings)
+                    ReconnectButton(session: session)
                 } label: {
                     ToolbarIcon(systemName: "ellipsis.circle")
                 }
@@ -990,6 +998,14 @@ final class TypingTrackpadView: UIView, UIKeyInput {
     }
 
     // MARK: A paired keyboard
+
+    override var keyCommands: [UIKeyCommand]? {
+        HardwareKeyPresses.keyCommands(for: session, action: #selector(sendToRemote(_:)))
+    }
+
+    @objc private func sendToRemote(_ command: UIKeyCommand) {
+        hardwareKeys.tapped(command, for: session)
+    }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let unhandled = hardwareKeys.began(presses, for: session)

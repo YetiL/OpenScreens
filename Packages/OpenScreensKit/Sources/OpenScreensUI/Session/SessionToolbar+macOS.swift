@@ -145,6 +145,7 @@ private struct SessionMoreToolbarItem: ToolbarContent {
                 Button("Connection Settings…", systemImage: "slider.horizontal.3") {
                     showsInspector = true
                 }
+                ReconnectButton(session: session)
                 if !session.isSaved {
                     Divider()
                     Button("Save to Library", systemImage: "plus.square.on.square") {
@@ -177,12 +178,14 @@ struct SessionSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     let session: RemoteSession
     @State private var draft = ConnectionSettings()
+    @State private var folders: [SharedFolder] = []
 
     var body: some View {
         NavigationStack {
             Form {
                 ConnectionSettingsForm(
-                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol)
+                    settings: $draft, kind: session.computer.kind, remoteProtocol: session.computer.remoteProtocol,
+                    folders: $folders, folderProblems: session.folderProblems)
             }
             .formStyle(.grouped)
             .navigationTitle(session.computer.displayName)
@@ -192,10 +195,11 @@ struct SessionSettingsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") {
+                        session.share(folders)
                         session.apply(draft)
                         dismiss()
                     }
-                    .disabled(draft == session.computer.settings)
+                    .disabled(draft == session.computer.settings && folders == session.folders)
                 }
             }
         }
@@ -203,7 +207,10 @@ struct SessionSettingsSheet: View {
         // The computer's own settings, as on iPhone and iPad: applying the
         // ones in force would save what a way of holding a phone had laid
         // over them as an edit.
-        .onAppear { draft = session.computer.settings }
+        .onAppear {
+            draft = session.computer.settings
+            folders = session.folders
+        }
     }
 }
 

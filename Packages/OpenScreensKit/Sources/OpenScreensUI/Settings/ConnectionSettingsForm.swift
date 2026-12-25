@@ -12,6 +12,11 @@ struct ConnectionSettingsForm: View {
     var kind: ComputerKind = .mac
     /// How its screen is shared. Remote Desktop has no modes to choose.
     var remoteProtocol: ScreenSharingProtocol = .vnc
+    /// The folders of this device it may use. Nil where no computer is being
+    /// configured.
+    var folders: Binding<[SharedFolder]>?
+    /// Those an open session does without, and why.
+    var folderProblems: [SharedFolder.ID: SharedFolderProblem] = [:]
     #if os(iOS)
     /// The posture the folding section is editing the settings of.
     @State private var editedPosture: DevicePosture = .folded
@@ -19,6 +24,8 @@ struct ConnectionSettingsForm: View {
     /// Windows' scale is being chosen by the percent rather than from the
     /// list, which a scale on the list would otherwise be shown as.
     @State private var choosesOwnWindowsScale = false
+    /// Whether the user has said that the app may not hear the microphone.
+    @State private var mayNotRecord = false
 
     private var isHighPerformance: Bool {
         settings.quality == .highPerformance
@@ -36,6 +43,12 @@ struct ConnectionSettingsForm: View {
         #endif
         if kind.isApple {
             soundSection
+        }
+        if remoteProtocol == .rdp {
+            windowsSoundSection
+            if let folders {
+                SharedFoldersSection(folders: folders, problems: folderProblems)
+            }
         }
         controlSection
         #if os(iOS)
@@ -270,6 +283,35 @@ struct ConnectionSettingsForm: View {
         .disabled(!isHighPerformance || settings.resolution != .matchWindow)
     }
 
+    private var windowsSoundSection: some View {
+        Section {
+            Picker("Play Sound", selection: $settings.windowsSound) {
+                ForEach(WindowsSound.allCases) { place in
+                    Text(place.title).tag(place)
+                }
+            }
+            Toggle(isOn: $settings.windowsMicrophone) {
+                Text("Use This Device's Microphone")
+                Text("Programs on the computer hear it while they record, as in a call, and at no other time.")
+            }
+            if settings.windowsMicrophone, mayNotRecord {
+                Button("Allow the Microphone in Settings…") { MicrophoneSettings.open() }
+            }
+        } header: {
+            Text("Sound")
+        } footer: {
+            Text("A change reconnects the session.")
+        }
+        .onChange(of: settings.windowsMicrophone, initial: true) { old, isOn in
+            guard isOn else { return }
+            mayNotRecord = SessionAudio.mayNotRecord
+            // Asked here, where it is clear what for, and not in the middle
+            // of the first call.
+            guard !old else { return }
+            Task { mayNotRecord = await !SessionAudio.askToRecord() }
+        }
+    }
+
     private var controlSection: some View {
         Section {
             Toggle("Observe Only", isOn: $settings.observeOnly)
@@ -399,6 +441,12 @@ struct ConnectionSettingsForm: View {
             if settings.captureSystemShortcuts {
                 Toggle("Include ⌘Tab and ⌘Space", isOn: $settings.captureSystemHotKeys)
             }
+            #else
+            Picker("Use ⌥ as ⌘", selection: $settings.commandStandIn) {
+                ForEach(CommandStandIn.allCases) { key in
+                    Text(key.title).tag(key)
+                }
+            }
             #endif
 
             if !kind.isApple {
@@ -425,15 +473,25 @@ struct ConnectionSettingsForm: View {
     }
 
     private var shortcutsFooter: String {
-        let footer = kind.isApple
-            ? String(localized: "With system shortcuts on, combinations such as ⌘Q and ⌘W act on the remote Mac while the pointer is over its screen.")
-            : String(localized: "With ⌘ as Control, familiar shortcuts such as ⌘C and ⌘V work as Ctrl+C and Ctrl+V on the remote computer.")
-        #if os(macOS)
-        if settings.captureSystemShortcuts, settings.captureSystemHotKeys {
-            return RemoteSession.sentences(footer, String(localized: "⌘Tab, ⌘Space, Mission Control and the other shortcuts this Mac keeps for itself go to the remote computer too while the pointer is over its screen; move the pointer off it to use them here."))
+        guard kind.isApple else {
+            return withHotKeys(String(localized: "With ⌘ as Control, familiar shortcuts such as ⌘C and ⌘V work as Ctrl+C and Ctrl+V on the remote computer."))
         }
+        #if os(macOS)
+        return withHotKeys(String(localized: "With system shortcuts on, combinations such as ⌘Q and ⌘W act on the remote Mac while the pointer is over its screen."))
+        #else
+        return withHotKeys(String(localized: "With system shortcuts on, combinations such as ⌘F and ⌘N go to the remote Mac, and not to the menus of this app."))
         #endif
-        return footer
+    }
+
+    /// Adds what becomes of the shortcuts this device keeps for itself. A Mac
+    /// can be asked for them; an iPad gives them to no app, whatever it asks.
+    private func withHotKeys(_ footer: String) -> String {
+        #if os(macOS)
+        guard settings.captureSystemShortcuts, settings.captureSystemHotKeys else { return footer }
+        return RemoteSession.sentences(footer, String(localized: "⌘Tab, ⌘Space, Mission Control and the other shortcuts this Mac keeps for itself go to the remote computer too while the pointer is over its screen; move the pointer off it to use them here."))
+        #else
+        return RemoteSession.sentences(footer, String(localized: "This device keeps ⌘Tab, ⌘Space, ⌘Q and ⌘H for itself. With ⌥ as ⌘, press ⌥ in place of ⌘ to send them to the remote computer."))
+        #endif
     }
 
     private var privacySection: some View {
@@ -464,6 +522,19 @@ struct ConnectionSettingsForm: View {
                     .disabled(!isHighPerformance)
             }
         }
+    }
+}
+
+/// Where the user says which apps may hear the microphone.
+enum MicrophoneSettings {
+    static func open() {
+        #if os(macOS)
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") else { return }
+        NSWorkspace.shared.open(url)
+        #else
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+        #endif
     }
 }
 

@@ -507,6 +507,16 @@
         }
       }
     },
+    "A change reconnects the session." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改后会重新连接会话。"
+          }
+        }
+      }
+    },
     "A desktop wide enough for every Mac window, even on a phone. Text is smaller and the picture takes more to send." : {
       "localizations" : {
         "zh-Hans" : {
@@ -627,6 +637,16 @@
         }
       }
     },
+    "Access to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对%@的访问权限"
+          }
+        }
+      }
+    },
     "Acknowledgements" : {
       "localizations" : {
         "zh-Hans" : {
@@ -673,6 +693,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加电脑"
+          }
+        }
+      }
+    },
+    "Add Folder…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加文件夹…"
           }
         }
       }
@@ -783,6 +813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有显示器"
+          }
+        }
+      }
+    },
+    "Allow the Microphone in Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“设置”中允许使用麦克风…"
           }
         }
       }
@@ -2579,6 +2619,16 @@
         }
       }
     },
+    "Folders" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹"
+          }
+        }
+      }
+    },
     "Folding" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3559,6 +3609,16 @@
         }
       }
     },
+    "Left ⌥" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧⌥"
+          }
+        }
+      }
+    },
     "Let Go to Copy Here" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4489,6 +4549,26 @@
         }
       }
     },
+    "On This Device" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此设备上"
+          }
+        }
+      }
+    },
+    "On the Computer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在远程电脑上"
+          }
+        }
+      }
+    },
     "On the External Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5059,6 +5139,16 @@
         }
       }
     },
+    "Play Sound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放声音"
+          }
+        }
+      }
+    },
     "Play Sound from the Remote Mac" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5199,6 +5289,16 @@
         }
       }
     },
+    "Programs on the computer hear it while they record, as in a call, and at no other time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑上的程序只有在录音时（例如通话中）才能听到它，其他时候都不能。"
+          }
+        }
+      }
+    },
     "Protocol" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5319,6 +5419,26 @@
         }
       }
     },
+    "Read & Write" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读与写"
+          }
+        }
+      }
+    },
+    "Read Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只读"
+          }
+        }
+      }
+    },
     "Ready to install." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5355,6 +5475,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近使用"
+          }
+        }
+      }
+    },
+    "Reconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
           }
         }
       }
@@ -5785,6 +5915,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "右侧显示器"
+          }
+        }
+      }
+    },
+    "Right ⌥" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧⌥"
           }
         }
       }
@@ -6699,6 +6839,16 @@
         }
       }
     },
+    "Stop Sharing %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止共享%@"
+          }
+        }
+      }
+    },
     "Stopped" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7341,6 +7491,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这台电脑不接受用该用户名和密码进行远程登录。"
+          }
+        }
+      }
+    },
+    "The computer did not accept this folder. Its settings may not allow any." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑没有接受此文件夹。它的设置可能不允许任何文件夹。"
           }
         }
       }
@@ -8147,6 +8307,26 @@
         }
       }
     },
+    "This device keeps ⌘Tab, ⌘Space, ⌘Q and ⌘H for itself. With ⌥ as ⌘, press ⌥ in place of ⌘ to send them to the remote computer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备会为自己保留⌘Tab、⌘Space、⌘Q和⌘H。将⌥用作⌘后，用⌥代替⌘按下这些快捷键，即可发送到远程电脑。"
+          }
+        }
+      }
+    },
+    "This folder could not be opened. It may have been moved or deleted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开此文件夹。它可能已被移动或删除。"
+          }
+        }
+      }
+    },
     "This iPad" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8735,6 +8915,16 @@
         }
       }
     },
+    "Use This Device's Microphone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此设备的麦克风"
+          }
+        }
+      }
+    },
     "Use native touch when available" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8761,6 +8951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将⌘用作Control"
+          }
+        }
+      }
+    },
+    "Use ⌥ as ⌘" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将⌥用作⌘"
           }
         }
       }
@@ -9061,6 +9261,16 @@
         }
       }
     },
+    "While you are connected, the computer has these folders as drives. Windows shows them under This PC. The list stays on this device." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接期间，这台电脑会将这些文件夹作为驱动器使用。Windows将它们显示在“此电脑”下。此列表只保存在此设备上。"
+          }
+        }
+      }
+    },
     "Window Contents While Dragging" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9117,6 +9327,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows会获得此屏幕的每一个像素，并相应地把所有内容画得更大，让文字清晰锐利。需要传送的数据更多。"
+          }
+        }
+      }
+    },
+    "With system shortcuts on, combinations such as ⌘F and ⌘N go to the remote Mac, and not to the menus of this app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“发送系统快捷键”后，⌘F和⌘N等组合键会发送到远程Mac，而不是此App的菜单。"
           }
         }
       }
@@ -9580,6 +9800,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%1$@:%2$@”不是有效的目标。"
+          }
+        }
+      }
+    },
+    "“%@” could not be added: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” could not be added: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法添加“%1$@”：%2$@"
           }
         }
       }

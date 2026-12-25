@@ -256,12 +256,33 @@ struct RemoteActionMenuItems: View {
             .disabled(session.settings.quality != .highPerformance)
         }
 
+        if session.computer.remoteProtocol == .rdp {
+            Toggle(isOn: Binding(
+                get: { session.settings.windowsSound == .thisDevice },
+                set: { enabled in session.update { $0.windowsSound = enabled ? .thisDevice : .off } })
+            ) {
+                Label("Play Remote Sound", systemImage: "speaker.wave.2")
+            }
+        }
+
         Toggle(isOn: Binding(
             get: { session.settings.observeOnly },
             set: { enabled in session.update { $0.observeOnly = enabled } })
         ) {
             Label("Observe Only", systemImage: "eye")
         }
+    }
+}
+
+/// Starts the session anew where it is.
+struct ReconnectButton: View {
+    let session: RemoteSession
+
+    var body: some View {
+        Button("Reconnect", systemImage: "arrow.clockwise") {
+            session.reconnect()
+        }
+        .disabled(!session.isConnected)
     }
 }
 
