@@ -1,0 +1,71 @@
+name: Publish verified OpenScreens iOS 1.9.0
+# One-off fallback: publish the successful CircleCI build of the exact
+# upstream-merge commit when the standard macOS runner is unavailable.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-ios-1.9.0.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Verify and publish the existing IPA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SHA: 6d4bf0bfd2b98cc8e6f569e2fbb794893deabc20
+          EXPECTED_SHA: 7aa33a9fb318fd123e5a3363c3c4fd5a2af8003a913fe96290e76053bb74e16f
+          ASSET_URL: https://output.circle-artifacts.com/output/job/64f7e42a-01d5-4f7f-98d7-a87df9c41966/artifacts/0/artifacts/OpenScreens-1.9.0.ipa
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$BUILD_SHA" HEAD
+          TAG=ios-v1.9.0
+          IPA=OpenScreens-1.9.0.ipa
+          # If the original GitHub build won the race, do not overwrite it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; leaving it unchanged."
+            exit 0
+          fi
+          curl --fail --location --retry 2 "$ASSET_URL" -o "$IPA"
+          printf '%s  %s\n' "$EXPECTED_SHA" "$IPA" | tee "$IPA.sha256" | sha256sum -c -
+          python3 - <<'PY'
+          import json, plistlib, zipfile, pathlib, datetime
+          p=pathlib.Path("OpenScreens-1.9.0.ipa")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              files=[n for n in z.namelist() if n.startswith("Payload/") and n.endswith(".app/Info.plist") and n.count("/")==2]
+              assert len(files)==1
+              info=plistlib.loads(z.read(files[0]))
+          assert info["CFBundleIdentifier"]=="com.burakgon.openscreens"
+          assert info["CFBundleShortVersionString"]=="1.9.0"
+          assert str(info["CFBundleVersion"])=="23"
+          assert info["MinimumOSVersion"]=="26.0"
+          assert p.stat().st_size==14674477
+          source_path=pathlib.Path("sidestore.json")
+          source=json.loads(source_path.read_text())
+          app=next(a for a in source["apps"] if a["bundleIdentifier"]==info["CFBundleIdentifier"])
+          source["description"]=source["description"].replace("GitHub Actions on", "GitHub Actions or CircleCI on")
+          version={"version":"1.9.0","buildVersion":"23","date":datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),"localizedDescription":"OpenScreens 1.9.0 (build 23) for iOS, built from source in CircleCI. Unsigned IPA for SideStore/AltStore re-signing. Adds RDP audio, microphone and folder sharing, shortcut fixes and reconnect.","downloadURL":"https://github.com/YetiL/OpenScreens/releases/download/ios-v1.9.0/OpenScreens-1.9.0.ipa","size":p.stat().st_size,"minOSVersion":info["MinimumOSVersion"]}
+          app["versions"]=[version]+[v for v in app["versions"] if v["version"]!="1.9.0"]
+          app["appPermissions"]={"entitlements":[],"privacy":{k:v for k,v in sorted(info.items()) if k.endswith("UsageDescription") and isinstance(v,str)}}
+          source_path.write_text(json.dumps(source, ensure_ascii=False, indent=2)+"\n")
+          PY
+          gh release create "$TAG" "$IPA" "$IPA.sha256" --target "$BUILD_SHA" \
+            --title "OpenScreens iOS 1.9.0" \
+            --notes "Unsigned iOS IPA of OpenScreens 1.9.0 (build 23), built from source at ${BUILD_SHA} in CircleCI. SHA-256 and bundle metadata verified. Requires iOS 26.0+, for SideStore/AltStore re-signing. Source: https://raw.githubusercontent.com/YetiL/OpenScreens/main/sidestore.json ; upstream: https://github.com/burakgon/OpenScreens/releases/tag/v1.9.0"
+          gh release view "$TAG" --json tagName,assets
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sidestore.json
+          git commit -m "[skip ci] Update SideStore source to OpenScreens iOS 1.9.0"
+          git pull --rebase origin main
+          git push origin HEAD:main
