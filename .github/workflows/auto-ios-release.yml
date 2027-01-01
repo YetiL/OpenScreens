@@ -56,6 +56,14 @@ jobs:
           BEFORE="$(git rev-parse HEAD)"
           if ! git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
             git merge --no-ff --no-edit -m "Merge official OpenScreens $TAG for SideStore" "$UPSTREAM_SHA"
+            # GITHUB_TOKEN cannot push workflow files, and upstream workflow
+            # changes are not needed to build the IPA. Keep this fork's own
+            # workflows so the sync push is not rejected.
+            git checkout "$BEFORE" -- .github/workflows
+            comm -13 <(git ls-tree -r --name-only "$BEFORE" -- .github/workflows | sort) \
+                     <(git ls-tree -r --name-only HEAD -- .github/workflows | sort) \
+              | while IFS= read -r f; do git rm -q --cached --ignore-unmatch "$f"; rm -f "$f"; done
+            git diff --cached --quiet || git commit --amend --no-edit
           fi
           get() { sed -n "s/^$1 = //p" Config/Base.xcconfig | head -1; }
           [[ "$(get MARKETING_VERSION)" == "$VERSION" ]]
