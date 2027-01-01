@@ -206,12 +206,13 @@ struct SessionAudioTests {
         #expect(await !late)
         #expect(opened.all.isEmpty)
 
-        // One that is still wanted is opened.
+        // One that is still wanted is opened. More than once, if what is
+        // done about the one before comes so late that it finds this one.
         async let inTime = microphone.start(format: .pcm16(channels: 1, samplesPerSecond: 16_000), samplesInPiece: 160) { _ in }
         await asked.next()
         answer.yield(true)
         _ = await inTime
-        #expect(opened.all.count == 1)
+        #expect(!opened.all.isEmpty)
         microphone.stop()
     }
 
@@ -229,6 +230,82 @@ struct SessionAudioTests {
         // The engine is tried again every two seconds while it is wanted.
         try await Task.sleep(for: .seconds(2.5))
         #expect(opened.all.count == 1)
+    }
+
+    /// A microphone and a loudspeaker that need no device, and which of them
+    /// were opened.
+    private final class Devices: @unchecked Sendable {
+        private let lock = NSLock()
+        private var recordings = 0
+        var timesOpened: Int { lock.withLock { recordings } }
+
+        func open(
+            _ buffer: RDPSoundBuffer?, _ feed: MicrophoneFeed?, _ volume: Float,
+            _ whenItChanges: @escaping @Sendable () -> Void
+        ) throws -> AudioChain {
+            if feed != nil { lock.withLock { recordings += 1 } }
+            let engine = AVAudioEngine()
+            let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 512)
+            _ = engine.mainMixerNode
+            try engine.start()
+            return AudioChain(playing: buffer, recording: feed, on: engine)
+        }
+    }
+
+    /// The user sees for as long as they are heard that they are, and can
+    /// close the microphone without the program there giving up on it.
+    @Test(.timeLimit(.minutes(1))) func whoeverIsHeardIsTold() async {
+        let devices = Devices()
+        let audio = SessionAudio(mayRecord: { true }, makeChain: devices.open)
+        var uses = audio.microphoneUses.makeAsyncIterator()
+        let microphone = audio.microphone
+        func record() async -> Bool {
+            await microphone.start(format: .pcm16(channels: 1, samplesPerSecond: 16_000), samplesInPiece: 160) { _ in }
+        }
+
+        #expect(await record())
+        #expect(await uses.next() == .heard)
+        #expect(devices.timesOpened == 1)
+
+        audio.isMicrophoneMuted = true
+        #expect(await uses.next() == .muted)
+        audio.isMicrophoneMuted = false
+        #expect(await uses.next() == .heard)
+        #expect(devices.timesOpened == 2)
+
+        // Out of sight nothing is heard, muted or not.
+        audio.isSuspended = true
+        #expect(await uses.next() == .off)
+        audio.isSuspended = false
+        #expect(await uses.next() == .heard)
+        #expect(devices.timesOpened == 3)
+
+        // A microphone the user closed stays closed for whoever is next.
+        audio.isMicrophoneMuted = true
+        #expect(await uses.next() == .muted)
+        microphone.stop()
+        #expect(await uses.next() == .off)
+        #expect(await record())
+        #expect(await uses.next() == .muted)
+        #expect(devices.timesOpened == 3)
+        microphone.stop()
+        #expect(await uses.next() == .off)
+    }
+
+    /// One that cannot be had is not said to be on.
+    @Test(.timeLimit(.minutes(1))) func aMicrophoneThatIsNotThereIsNotSaidToBeOn() async {
+        let audio = SessionAudio(mayRecord: { true }, makeChain: { _, _, _, _ in throw AudioChain.NoDevice() })
+        let uses = Task { () -> [MicrophoneUse] in
+            var seen: [MicrophoneUse] = []
+            for await use in audio.microphoneUses { seen.append(use) }
+            return seen
+        }
+        let records = await audio.microphone.start(
+            format: .pcm16(channels: 1, samplesPerSecond: 16_000), samplesInPiece: 160) { _ in }
+        #expect(!records)
+        uses.cancel()
+        #expect(await uses.value.isEmpty)
     }
 
     /// The engine as it is, but for the loudspeaker.

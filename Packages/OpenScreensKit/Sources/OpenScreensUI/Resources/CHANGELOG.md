@@ -3,6 +3,79 @@
 Notable changes to OpenScreens. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## 1.11.0
+
+- **The iPhone and iPad app comes to the App Store, with one thing to buy.**
+  It is free to download there, and all of it is free but one thing: High
+  Performance, the mode with a Mac's sound and its picture as video, runs
+  for 20 minutes a day in it. Then the session goes on in Standard, which has
+  no sound, shows the Mac's desktop in its own size instead of one that fits
+  the screen, and does not encrypt the picture, the clipboard and files you
+  send. A session of your own on a Mac somebody else is using ends instead,
+  since Standard would show their screen. OpenScreens Pro takes the limit away. It is
+  bought once, is no subscription, and is there on every iPhone and iPad
+  with the same Apple Account.
+  [Why, and what else changes](https://github.com/burakgon/OpenScreens#openscreens-pro).
+  <!-- only where Pro is sold -->
+- **Nothing is sold in the Mac app.** The iPhone and iPad app comes to the App
+  Store as a free download with
+  [one thing to buy in it](https://github.com/burakgon/OpenScreens#openscreens-pro).
+  The Mac app, the Linux app and an app built from the source have all of it
+  and no limit, as before.
+  <!-- not where Pro is sold -->
+- **The privacy policy has changed for whoever buys it.** The purchase is
+  recorded with RevenueCat, which keeps count of sales.
+  [The policy](https://github.com/burakgon/OpenScreens/blob/main/PRIVACY.md#if-you-buy-openscreens-pro)
+  says what is in that record. Nothing is sent about anybody who buys
+  nothing.
+  <!-- only where Pro is sold -->
+- **Your network is asked for when you look.** An iPhone or iPad asked
+  whether OpenScreens may find devices on the local network as soon as the
+  app was first opened. It now asks when Nearby is opened, or when you
+  connect to a computer there.
+- **Sound on iPhone and iPad.** The app lets go of the device's sound once
+  you have left it and nothing is playing. With Picture in Picture up the
+  sound goes on, and a session that connects again no longer takes it away
+  from the window.
+- **Your own session stays yours.** On a Mac somebody else is using, High
+  Performance gives you a session of your own. Over a network that did not
+  carry it, that could turn into Standard by itself, which shows the screen
+  of whoever is at the Mac. It stays as it is, or ends and says why.
+- **What you have open stays open.** On an iPhone or iPad, a text half
+  written in Type Text and files being copied in Browse Files were gone when
+  the session had to connect again.
+- **Said once.** In the shortcuts menu for Windows and Linux, Ctrl+Alt+Del
+  and Print Screen were written twice, as the name and as the keys.
+
+## 1.10.0
+
+- **A computer to try it on.** Try the Demo Computer opens a small computer
+  that the app draws by itself. There is text to write and to copy, something
+  to draw on, a tune to hear and a recorder for the microphone, so typing,
+  touch, the clipboard, sound and Picture in Picture can be tried with no
+  other computer and no network. It is in a library that is still empty, in
+  Settings on iPhone and iPad, and in the Help menu on a Mac.
+- **See that your microphone is heard, and mute it.** For as long as a
+  program on a Windows PC records you, there is a red microphone in the
+  session, and in its Picture in Picture window. A press on the one in the
+  session mutes it, as ⌃⌥⌘M does on a Mac, and another lets you be heard
+  again. While it is muted the microphone is closed, and the program there
+  goes on and hears nothing. Not tried yet with a real microphone.
+- **Whose work is in the app, and what it does with your data.** Settings
+  shows the license of every part of the app in full, and links to the new
+  [privacy policy](https://github.com/burakgon/OpenScreens/blob/main/PRIVACY.md).
+  In short: OpenScreens collects nothing.
+- **Put right on iPhone and iPad.** Settings has a Done button. The fields
+  of a computer say what they are for once something is written in them, too.
+  Save Image keeps a screenshot of a session among your photos. A menu opened
+  in the first seconds of a session no longer closes by itself, and with
+  VoiceOver or Switch Control the controls stay. The card that asked for a
+  star is gone. What's New leaves out what only the other apps have, and the
+  notes of all releases are in Settings.
+- **Your keyboards stay yours.** On iPhone and iPad the app looked up which
+  keyboards you have, to name a layout to a Windows PC. It goes by the
+  languages of your device now, and what you type arrives as before.
+
 ## 1.9.0
 
 - **A Windows PC's sound, and your voice there.** Over Remote Desktop, what
@@ -31,6 +104,7 @@ Notable changes to OpenScreens. Versions follow
   microphone once you turn that on, and shares folders with it. Sound goes
   through PulseAudio or PipeWire. Tried on Ubuntu 24.04 with a sound card
   and a microphone made of software, against Windows 11.
+  <!-- not on iPhone and iPad -->
 - **An iPad's keyboard sends its shortcuts there.** ⌘F, ⌥⌘F, ⌘G, ⇧⌘G, ⌘E,
   ⌃⌘S and the ones for spelling went to the menus iPadOS gives every app,
   and now go to the other computer. iPadOS gives no app ⌘Tab, ⌘Space, ⌘Q,
@@ -149,11 +223,13 @@ Notable changes to OpenScreens. Versions follow
   on disconnecting. A Mac's curtain is drawn again after a reconnect. What
   Shortcuts and the MCP server ask for opens with the library's window
   closed.
+  <!-- not on iPhone and iPad -->
 - **A stricter MCP server.** The address of a computer with a saved password
   can only be changed in the app, so that no program can have the password
   sent elsewhere. Arguments that make no sense are refused with a reason,
   null means the same as leaving a field out, and one request can no longer
   end the app or be waited for without end.
+  <!-- not on iPhone and iPad -->
 - **Safer with a server that means harm.** Weak numbers in a Mac's key
   exchange are refused, and so is anything sent ahead of the encryption. A
   link in a downloaded folder cannot point out of it. A desktop, a picture,
@@ -195,6 +271,7 @@ Notable changes to OpenScreens. Versions follow
   with the remaining macOS 26 glass buttons updated alongside. Built and
   tested against the macOS 15 deployment target; not yet tried on a Mac
   running Sequoia itself.
+  <!-- not on iPhone and iPad -->
 - **Native touch on Macs running macOS 27.3 or later.** On iPhone and iPad,
   Touch mode in a single-display session with a Mac running macOS 27.3 or
   later now sends finger input directly to the Mac as multitouch reports
@@ -230,6 +307,7 @@ Notable changes to OpenScreens. Versions follow
   Switching tabs keeps every session connected. Turn on **Open New Sessions
   in Tabs** under **Settings > General** to open each new session as a tab
   in an existing session window. This follows chris-20's #36.
+  <!-- not on iPhone and iPad -->
 - **Tags per group, card and list tags, and more ways to sort.** Groups can
   now own tags (**Group Tags…** in a group's menu, or **Only in [Group]**
   when adding a new tag) that appear only inside that group while global
@@ -247,6 +325,7 @@ Notable changes to OpenScreens. Versions follow
   open a session, and add or edit entries. Passwords never leave
   OpenScreens, and requests are refused while the app is locked. This
   follows chris-20's #35.
+  <!-- not on iPhone and iPad -->
 
 ## 1.6.6
 
@@ -260,11 +339,13 @@ Notable changes to OpenScreens. Versions follow
   Mac again; if OpenScreens quits, even unexpectedly, your Mac has them
   back. It is off until you turn it on. Tried on macOS 27. An iPad keeps
   these shortcuts for itself. This follows djholt's #27.
+  <!-- not on iPhone and iPad -->
 - **Full screen is all remote screen.** In full screen a session window
   kept its title and toolbar, and the remote screen lost a strip at the top.
   They now go away with the menu bar and come back when you move the pointer
   to the top of the screen. To keep them, choose View > Always Show Toolbar
   in Full Screen. This follows V55555V's #28.
+  <!-- not on iPhone and iPad -->
 - **Choose which of a Mac's displays to show.** In Standard and Full
   Quality, One Display showed a Mac's main display, the one with the menu
   bar, and no other. The Display menu (on a Mac, Remote > Display) now lists
@@ -416,6 +497,7 @@ Notable changes to OpenScreens. Versions follow
   types, as the Mac's menus read them, so ⌘K on Dvorak is not taken for
   ⌘V. A copy made on the remote computer and pasted there is not replaced
   by this Mac's older clipboard on the way.
+  <!-- not on iPhone and iPad -->
 - **A link asks before it connects.** An `openscreens://` link, or any
   other way in from outside the app, names the computer it wants and says
   whether it is in the library, whose saved settings and password are then
@@ -436,6 +518,7 @@ Notable changes to OpenScreens. Versions follow
   twice, only ever in the library, and never in the way of anything. The
   sessions are counted on the device and nothing is sent; whether a star
   was given is not looked up.
+  <!-- not on iPhone and iPad -->
 - **Who makes it.** Settings, and the Help menu on the Mac, say who makes
   OpenScreens and where to follow what comes next: GitHub, X and LinkedIn.
 
@@ -514,6 +597,7 @@ Notable changes to OpenScreens. Versions follow
   of the window, the clipboard both ways and the PC's certificate checked
   as the other apps check it. It is a download beside the Mac app's on the
   project's releases. VNC and Macs are not in it yet.
+  <!-- not on iPhone and iPad -->
 
 ## 1.5.1
 
@@ -652,12 +736,14 @@ repository for anyone to run.
   which is off, and **Check Now**, which the OpenScreens menu has as
   **Check for Updates…**. From 1.2.0 or earlier this one update still has
   to be downloaded by hand.
+  <!-- not on iPhone and iPad -->
 - **What is new, after an update.** On Mac, iPhone and iPad the first
   launch after an update says what changed.
 - **A new icon**, in layers the system lights: light, dark, tinted or clear,
   as the Mac or iPhone is set.
 - The disk image the Mac app comes in is signed and notarised, as the app
   in it has always been.
+  <!-- not on iPhone and iPad -->
 - The About pane shows the app's own icon.
 
 ## 1.2.0

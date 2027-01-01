@@ -46,6 +46,8 @@ what makes it testable:
 | `Input` | Keysyms, key codes, and `HardwareKeyboard`, which decides what a key press means to the remote computer. |
 | `Geometry` | `Viewport`: fit, fill, zoom, pan, and mapping a point in the view to a point of the picture. `DisplayArrangement`: where two displays go in the picture, and which remote pixel a point of it stands for. `SessionChromeLayout`: where the picture and the controls go on a touch screen, from what the screen keeps content clear of. |
 | `Network` | Address parsing, links, Wake-on-LAN. |
+| `RDP` | `RDPSessionDriver`, which runs the Remote Desktop client under the engine, and `SessionAudio`, which plays and records for it. |
+| `Demo` | The demo computer: a small desktop that the app draws and runs by itself. |
 
 **OpenScreensUI** is the app:
 
@@ -95,6 +97,15 @@ the keys around them. And a server that is going to end a session says
 why first; the client passes that on, and the engine does not reconnect
 to a session someone ended on purpose.
 
+**The demo computer** is a second driver. `DemoMachine` is an actor that has
+windows, a clipboard and programs, takes pointer and key events and draws
+what changed into a bitmap. `DemoSessionDriver` hands that to the engine as
+the rectangles of a framebuffer, with no connection behind it, and all that
+is above it takes it for a computer. So what is tried on it is the app's own
+input, clipboard, sound and Picture in Picture, and not an imitation of
+them. It is for people who have no computer to connect to yet, and for
+whoever reviews the app for a store.
+
 ## Sound, the microphone and folders over Remote Desktop
 
 What of this device a session may use is handed to the client as
@@ -117,7 +128,11 @@ for by playing half a percent faster for a while.
 
 **The microphone** is opened when a program there begins to record and
 closed when none does any more. The user is asked for it where they turn it
-on, in the settings, and not in the middle of the first call.
+on, in the settings, and not in the middle of the first call. For as long as
+it is open the session shows it: `SessionAudio` says `heard` when there is an
+engine that records, and not when one was asked for, so the sign cannot be
+missing while somebody is heard. Muting closes the microphone and sends
+nothing, while the program there goes on recording.
 
 **A folder** is a drive to the server, by [MS-RDPEFS]. Every request names a
 file by a path from another computer, so `FolderTree` looks each part of it
@@ -193,6 +208,82 @@ version shows what it says about the releases since the one last seen.
 `scripts/release-mac.sh` writes the feed, `appcast.xml`, signs it and the
 disk image with the project's update key, and `scripts/publish-mac.sh`
 attaches it to the release, where installed copies look for it.
+
+What only an app that sells OpenScreens Pro has something of is marked in the
+change log with `<!-- only where Pro is sold -->`, on a line of its own, and
+the others leave it out. That these sell nothing is marked
+`<!-- not where Pro is sold -->`: they say it, and the app that sells Pro does
+not. That one shows the releases from 1.11.0 on, the first in the App Store.
+
+## OpenScreens Pro
+
+Only the app from the App Store sells anything, and it sells one thing:
+High Performance without a daily limit. `ProModel` knows whether this build
+sells it, whether the person has it, and how to buy it. A build sells it
+when it was made with RevenueCat's public key, `REVENUECAT_API_KEY` in
+`Config/Signing.xcconfig`, which `scripts/release-ios.sh` insists on. Any
+other build has everything and never opens the store. Only its release notes
+mention Pro.
+
+`AppStoreProStore` is StoreKit's side. What the App Store has on the device
+decides, with or without a network. Where it has nothing to say, the answer
+it gave last stands, because its list comes up empty now and then for
+somebody who has bought it. What was bought where nobody pays, in TestFlight,
+counts while the app runs and is not kept: the App Store's app may be
+installed over the beta. RevenueCat keeps the books and decides nothing:
+`RevenueCatBooks` sends it the App Store's signed record of a purchase, once
+from each device, and hears of nobody who buys nothing.
+
+`HighPerformanceMeter` counts the High Performance on screen by the rule in
+`HighPerformanceAllowance`: 20 minutes a day. A window that is closed or
+hidden, a session that is paused and a locked device are not on screen;
+Picture in Picture is. When the day's runs out the meter waits for a purchase
+that is being made and asks the store once more, and then each session that
+is on screen goes on in Standard, on a new connection of the same session.
+One of the user's own on a Mac somebody else is using ends instead, because
+Standard has no such sessions and would show the other person's screen. For
+the same reason opening that computer again shows first what happened, and
+the engine does not leave such a session for Standard on a bad network.
+
+Pro is offered where it is of use, and seldom. `ProPage` is reached from
+Settings, from a line above the library's computers that says how much is
+left today, and from a session: its menu, the notice in the last minute, and
+the one that says that the session goes on in Standard. With five minutes left
+there is a notice too, which says so and offers nothing. The page opens by
+itself only over the library, once a session is closed that shows High
+Performance or would if there were any left, and only on a day of which half
+is used: whoever had a look has nothing to decide yet. `ProPrompt` has it do
+that twice at most, however it was opened, with a week in between. Putting one
+of the notices away that offer Pro counts as a no, and a no counts for a week
+as well. The page does not open without a price to show, or while a purchase
+is under way.
+`RatingPrompt` says when the App Store is asked to ask for a rating: after
+four days on which a session was of use, every four months at most, and not
+on a day with an offer in it.
+
+Pro, or another day, brings High Performance back: to an open session when it
+is bought or the app comes to the front, and not in the middle of things at
+midnight. Where whoever is at the Mac was asked to share their screen, it is
+left to the user to choose from the menu, because they would be asked again.
+The computer's own setting is never changed by any of this.
+
+A computer that went on in Standard by itself when it was last asked for High
+Performance, as a Mac with an Intel processor does, is left out of the limit:
+nobody is to be told there that it is why, or that Pro would help. A link says
+nothing of the computer behind it, and one that turns out to be no Mac is left
+out as well.
+
+`OPENSCREENS_PRO=free` in a debug build puts a stand-in store in the App
+Store's place, and `OPENSCREENS_PRO_LEFT` says how many seconds are left
+today. No test server has High Performance: with `OPENSCREENS_PRO_PRETENDS=1`
+a session that is set to it counts as having it. With
+`OPENSCREENS_PRO=appstore` it is StoreKit itself: `StoreUITests` buys, has a parent approve, gives back
+and restores with it, against the prices in `OpenScreensPro.storekit`.
+
+What the App Store says of the app, and what App Review is told, is in
+[`app-store/listing.yml`](app-store/listing.yml), and has to agree with the
+app. `scripts/app-store-listing.rb` holds it against Apple's limits and
+against what App Store Connect has, and sends it there.
 
 ## Typing
 

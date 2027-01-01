@@ -35,6 +35,9 @@ struct LibraryCommands: Commands {
         CommandGroup(replacing: .help) {
             Link("OpenScreens Help", destination: AppLinks.documentation)
             Link("Report an Issue", destination: AppLinks.issues)
+            Button("Try the Demo Computer") {
+                openWindow(id: WindowID.session, value: model.sessions.openDemo().id)
+            }
             Divider()
             Link("OpenScreens on GitHub", destination: AppLinks.repository)
             Divider()
@@ -154,6 +157,13 @@ struct SessionCommands: Commands {
                 }
                 .keyboardShortcut("l", modifiers: Self.local)
                 .disabled(!(live?.supportsCurtain ?? false))
+
+                Button(live?.microphoneUse == .muted ? "Unmute Microphone" : "Mute Microphone") {
+                    guard let live else { return }
+                    live.setMicrophoneMuted(live.microphoneUse != .muted)
+                }
+                .keyboardShortcut("m", modifiers: Self.local)
+                .disabled((live?.microphoneUse ?? .off) == .off)
             }
 
             if let live {
@@ -161,7 +171,7 @@ struct SessionCommands: Commands {
                     ShortcutMenuItems(session: live)
                         .environment(model)
                 }
-                if live.computer.remoteProtocol != .rdp {
+                if live.hasModes {
                     Menu("Mode") {
                         QualityMenuItems(session: live)
                     }

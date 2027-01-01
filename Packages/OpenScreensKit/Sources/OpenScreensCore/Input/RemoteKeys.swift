@@ -165,6 +165,15 @@ public enum Keysym {
         }
     }
 
+    /// The character a keysym types, or nil for a key that types none.
+    static func scalar(of keysym: UInt32) -> Unicode.Scalar? {
+        switch keysym {
+        case 0x20...0x7E, 0xA0...0xFF: Unicode.Scalar(keysym)
+        case 0x0100_0100...0x0110_FFFF: Unicode.Scalar(keysym & 0xFF_FFFF)
+        default: nil
+        }
+    }
+
     public static func isModifier(_ keysym: UInt32) -> Bool {
         (shiftLeft...superRight).contains(keysym)
     }
@@ -231,18 +240,19 @@ public enum SpecialKey: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Short glyph for key caps and shortcut strings.
+    /// Short glyph for key caps and shortcut strings. Those that end in
+    /// U+FE0E have an emoji of their own, which an iPhone or iPad would draw.
     public var glyph: String {
         switch self {
-        case .returnKey: "↩"
+        case .returnKey: "↩\u{FE0E}"
         case .tab: "⇥"
         case .space: "␣"
         case .escape: "⎋"
         case .delete: "⌫"
         case .forwardDelete: "⌦"
         case .insert: "Ins"
-        case .home: "↖"
-        case .end: "↘"
+        case .home: "↖\u{FE0E}"
+        case .end: "↘\u{FE0E}"
         case .pageUp: "⇞"
         case .pageDown: "⇟"
         case .left: "←"
@@ -351,6 +361,13 @@ public struct RemoteShortcut: Identifiable, Codable, Hashable, Sendable {
 
     public func displayString(for kind: ComputerKind) -> String {
         kind.isApple ? keyString : pcKeyString(for: kind)
+    }
+
+    /// The name with its keys after it, as a menu has it. Keys that are the
+    /// name already, as those of Ctrl+Alt+Del are, are not said twice.
+    public func menuTitle(for kind: ComputerKind) -> String {
+        let keys = displayString(for: kind)
+        return keys == name ? name : "\(name)   \(keys)"
     }
 }
 

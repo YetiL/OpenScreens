@@ -8,9 +8,18 @@ public struct SettingsView: View {
     @Environment(AppModel.self) private var model
     #if os(macOS)
     @State private var pane = SettingsView.initialPane
-    #endif
 
     public init() {}
+    #else
+    @Environment(\.dismiss) private var dismiss
+    private let onDemo: () -> Void
+
+    /// - Parameter onDemo: Told as this closes for the demo computer, which
+    ///   is to be opened then.
+    public init(onDemo: @escaping () -> Void) {
+        self.onDemo = onDemo
+    }
+    #endif
 
     #if os(macOS)
     /// The panes of the Mac's Settings window.
@@ -65,6 +74,9 @@ public struct SettingsView: View {
         NavigationStack {
             List {
                 StarSection()
+                if model.pro.isForSale {
+                    ProSection()
+                }
                 Section {
                     link("General", "gearshape") { GeneralSettingsPane() }
                     link("Connection Defaults", "slider.horizontal.3") { DefaultConnectionPane() }
@@ -77,10 +89,19 @@ public struct SettingsView: View {
                 Section {
                     link("Privacy & Backup", "hand.raised") { PrivacySettingsPane() }
                     link("About", "info.circle") { AboutPane() }
+                    Button("Try the Demo Computer", systemImage: "play.desktopcomputer") {
+                        onDemo()
+                        dismiss()
+                    }
                 }
                 FollowSection()
             }
             .navigationTitle("Settings")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
         }
         #endif
     }
@@ -359,6 +380,7 @@ private struct ShortcutEditor: View {
             Form {
                 Section {
                     TextField("Name", text: $shortcut.name, prompt: Text("Show Launchpad"))
+                        .named("Name")
                 }
                 Section("Modifiers") {
                     modifierToggle("⌃  Control", .control)
@@ -475,6 +497,14 @@ struct PrivacySettingsPane: View {
                 Toggle("Remember What Each Screen Looked Like", isOn: $settings.savesSessionPreviews)
                 Button("Clear Saved Previews") {
                     model.previews.removeAll()
+                }
+                Link(destination: AppLinks.privacyPolicy) {
+                    OutsideLinkLabel {
+                        Text("Privacy Policy")
+                            .foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: "hand.raised")
+                    }
                 }
             } header: {
                 Text("Privacy")
@@ -627,6 +657,8 @@ struct LibraryBackupDocument: FileDocument {
 // MARK: - About
 
 struct AboutPane: View {
+    @Environment(AppModel.self) private var model
+
     private var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -644,7 +676,7 @@ struct AboutPane: View {
                     Text(version)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                    Text("Free and open-source remote desktop for Mac, iPhone and iPad.")
+                    Text("Open-source remote desktop for Mac, iPhone and iPad.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -661,29 +693,22 @@ struct AboutPane: View {
             #endif
 
             Section {
-                outsideLink("Source Code on GitHub", "chevron.left.forwardslash.chevron.right", AppLinks.repository)
-                outsideLink("Report a Problem", "ladybug", AppLinks.issues)
+                #if os(iOS)
+                NavigationLink {
+                    ChangeLogView()
+                } label: {
+                    Label("Release Notes", systemImage: "sparkles")
+                }
+                #else
                 outsideLink("Release Notes", "sparkles", AppLinks.releases)
+                #endif
+                outsideLink("Help and Support", "questionmark.circle", AppLinks.support)
+                outsideLink("Report a Problem", "ladybug", AppLinks.issues)
+                outsideLink("Privacy Policy", "hand.raised", AppLinks.privacyPolicy)
+                outsideLink("Source Code on GitHub", "chevron.left.forwardslash.chevron.right", AppLinks.repository)
             }
 
-            Section {
-                acknowledgement(
-                    "rootshellVNC",
-                    "RFB protocol engine with Apple Screen Sharing support. MIT License, © Rootshell LLC, Kit Knox.")
-                acknowledgement(
-                    String(localized: "SwiftNIO and SwiftNIO SSH"),
-                    "Networking and SSH transport. Apache License 2.0, © Apple Inc. and the SwiftNIO project authors.")
-                acknowledgement(
-                    "BigInt",
-                    "Arbitrary-precision arithmetic. MIT License, © Károly Lőrentey.")
-                acknowledgement(
-                    String(localized: "Contributors"),
-                    "Code contributed before OpenScreens moved to the GPL. MIT License, © Justus Tan, anatoly505, Aland Baban, Zach Langbert, Sangrak Choi, Pilar Perez, Mohammad Abu-Garbeyyeh.")
-            } header: {
-                Text("Acknowledgements")
-            } footer: {
-                Text("OpenScreens is released under the GNU General Public License, version 3 or later. It is an independent project and is not affiliated with Apple Inc. or any other remote-desktop vendor.")
-            }
+            AcknowledgementsSection()
         }
         .formStyle(.grouped)
     }
@@ -696,17 +721,6 @@ struct AboutPane: View {
             } icon: {
                 Image(systemName: systemImage)
             }
-        }
-    }
-
-    private func acknowledgement(_ name: String, _ detail: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name)
-                .font(.body.weight(.medium))
-            Text(detail)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
