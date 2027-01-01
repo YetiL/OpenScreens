@@ -35,6 +35,15 @@
       ],
       "versions": [
         {
+          "version": "1.11.0",
+          "buildVersion": "25",
+          "date": "2027-01-01T17:16:22Z",
+          "localizedDescription": "OpenScreens 1.11.0 (build 25), unsigned iOS IPA from official upstream source for SideStore/AltStore re-signing.",
+          "downloadURL": "https://github.com/YetiL/OpenScreens/releases/download/ios-v1.11.0/OpenScreens-1.11.0.ipa",
+          "size": 15139441,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "1.9.0",
           "buildVersion": "23",
           "date": "2026-12-25T06:34:30Z",
@@ -56,9 +65,10 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSFaceIDUsageDescription": "OpenScreens uses Face ID to keep your saved computers private.",
+          "NSFaceIDUsageDescription": "OpenScreens uses Face ID to unlock the app, so that only you can open your saved computers.",
           "NSLocalNetworkUsageDescription": "OpenScreens looks for computers on your network that you can connect to, and connects to the ones you choose.",
-          "NSMicrophoneUsageDescription": "OpenScreens lets programs on a computer you are connected to hear this microphone while they record, as in a call. It does so only for the computers you turn this on for."
+          "NSMicrophoneUsageDescription": "OpenScreens uses the microphone so that programs on a computer you turn it on for can hear you, for example in a call, and so that you can record yourself in the demo computer's Recorder.",
+          "NSPhotoLibraryAddUsageDescription": "OpenScreens adds a screenshot of a remote computer to your photos when you choose Save Image."
         }
       }
     }
